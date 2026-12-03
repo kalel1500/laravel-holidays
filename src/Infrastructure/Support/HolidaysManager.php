@@ -71,13 +71,13 @@ class HolidaysManager
         return Cache::remember($cacheKey, now()->addHours(6), function () use ($country, $region, $city, $targetYears) {
             // Si nos pasan ciudad pero no región, averiguamos su región en la propia tabla
             if ($city && !$region) {
-                $region = DB::table('dim_holidays')
+                $region = DB::table('holidays')
                     ->where('country', $country)
                     ->where('city', $city)
                     ->value('region');
             }
 
-            $query = DB::table('dim_holidays')
+            $query = DB::table('holidays')
                 ->where('country', $country)
                 ->whereIn('year', $targetYears);
 
