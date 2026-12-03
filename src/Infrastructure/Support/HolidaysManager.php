@@ -34,8 +34,10 @@ class HolidaysManager
      * Ejemplos:
      * - Holidays::for()
      * - Holidays::for(year: 2025)
-     * - Holidays::for('de', year: 2024, region: 'DE-BW')
-     * - Holidays::for('es', years:, city: 'barcelona')
+     * - Holidays::for(country: 'es', year: 2024)
+     * - Holidays::for(region: 'de-bw', year: 2024)
+     * - Holidays::for(city: 'bcn', year: 2025)
+     * - Holidays::for(years: [2024, 2025])
      */
     public function for(
         ?string $country = null,
