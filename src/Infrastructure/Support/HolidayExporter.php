@@ -4,104 +4,64 @@ declare(strict_types=1);
 
 namespace Thehouseofel\Holidays\Infrastructure\Support;
 
-use Illuminate\Support\Carbon;
+use Illuminate\Filesystem\Filesystem;
+use RuntimeException;
+use Thehouseofel\Holidays\Domain\Objects\HolidayCompilation;
+use Thehouseofel\Holidays\Domain\Services\HolidayCompiler;
 
+/**
+ * Exporta los festivos compilados a un CSV (para cargarlo en el DWH).
+ * La lógica de negocio está en HolidayCompiler; aquí solo se escribe el fichero.
+ */
 class HolidayExporter
 {
-    private const EASTER_OFFSETS = [
-        'maundy_thursday' => -3, // Jueves Santo
-        'good_friday'     => -2, // Viernes Santo
-        'easter_monday'   => 1,  // Lunes de Pascua
-        'ascension_day'   => 39, // Ascensión
-        'whit_monday'     => 50, // Segunda Pascua / Pentecostés
-        'corpus_christi'  => 60, // Corpus Christi
-    ];
+    public const COLUMNS = ['country', 'region', 'city', 'date', 'year', 'code', 'name'];
 
-    public function export()
-    {
-        $tz = config('app.timezone');
-        $currentYear = now($tz)->year;
-        $years = [$currentYear, $currentYear + 1];
-        $rows = [];
-
-        foreach (config('holidays.enabled_countries', []) as $countryCode) {
-            $countryCode = strtolower($countryCode);
-            $countryConfig = config("holidays.$countryCode");
-
-            if (!$countryConfig) {
-                continue;
-            }
-
-            foreach ($years as $year) {
-                // 1. Nivel Nacional (region = 'all', city = 'all')
-                foreach ($this->resolveDates($countryConfig, $year, $tz) as $date => $name) {
-                    $rows[] = [$countryCode, 'all', 'all', $date, $year, $name];
-                }
-
-                // 2. Nivel Comunidad Autónoma / Región (city = 'all')
-                foreach ($countryConfig['regions'] ?? [] as $regionCode => $regionConfig) {
-                    $regionCode = strtolower($regionCode);
-                    foreach ($this->resolveDates($regionConfig, $year, $tz) as $date => $name) {
-                        $rows[] = [$countryCode, $regionCode, 'all', $date, $year, $name];
-                    }
-                }
-
-                // 3. Nivel Ciudad
-                foreach ($countryConfig['cities'] ?? [] as $cityCode => $cityConfig) {
-                    $regionCode = strtolower($cityConfig['region']);
-                    $cityCode = strtolower($cityCode);
-                    foreach ($this->resolveDates($cityConfig, $year, $tz) as $date => $name) {
-                        $rows[] = [$countryCode, $regionCode, $cityCode, $date, $year, $name];
-                    }
-                }
-            }
-        }
-
-        $csvPath = config('holidays.export_csv_path');
-        $directory = dirname($csvPath);
-
-        if (!is_dir($directory)) {
-            mkdir($directory, 0755, true);
-        }
-
-        $fp = fopen($csvPath, 'w');
-        fputcsv($fp, ['country', 'region', 'city', 'date', 'year', 'name'], ';');
-
-        foreach ($rows as $row) {
-            fputcsv($fp, $row, ';');
-        }
-
-        fclose($fp);
+    public function __construct(
+        private readonly HolidayCompiler $compiler,
+        private readonly Filesystem $files,
+        private readonly SundayWarningReporter $reporter,
+        private readonly string $path,
+        private readonly string $delimiter = ';',
+    ) {
     }
 
-    private function resolveDates(array $rules, int $year, string $tz): array
+    /**
+     * @param int[]|null $years Null = años configurados (por defecto actual y siguiente).
+     */
+    public function export(?string $path = null, ?array $years = null): HolidayCompilation
     {
-        $dates = [];
+        $path ??= $this->path;
+        $compilation = $this->compiler->compile($years);
 
-        // 1. Festivos fijos (se descartan automáticamente si caen en domingo)
-        foreach ($rules['fixed'] ?? [] as $monthDay => $name) {
-            $date = Carbon::parse("$year-$monthDay", $tz);
-            if (!$date->isSunday()) {
-                $dates[$date->format('Y-m-d')] = $name;
+        $this->files->ensureDirectoryExists(dirname($path));
+
+        $tmp = $path . '.tmp';
+        $handle = fopen($tmp, 'w');
+
+        if ($handle === false) {
+            throw new RuntimeException("No se puede escribir el fichero de festivos en '$path'.");
+        }
+
+        try {
+            fputcsv($handle, self::COLUMNS, $this->delimiter, '"', '\\');
+            foreach ($compilation->holidays as $holiday) {
+                fputcsv($handle, array_values($holiday->toArray()), $this->delimiter, '"', '\\');
             }
+        } finally {
+            fclose($handle);
         }
 
-        // 2. Festivos móviles calculados desde el Domingo de Pascua
-        $easter = Carbon::createFromTimestamp(easter_date($year), $tz);
-        foreach ($rules['easter_holidays'] ?? [] as $holidayKey => $name) {
-            if (isset(self::EASTER_OFFSETS[$holidayKey])) {
-                $offset = self::EASTER_OFFSETS[$holidayKey];
-                $dates[$easter->copy()->addDays($offset)->format('Y-m-d')] = $name;
-            }
-        }
+        // Escritura atómica: el DWH nunca lee un fichero a medias
+        $this->files->move($tmp, $path);
 
-        // 3. Excepciones anuales / traslados manuales
-        foreach ($rules['yearly_exceptions'][$year] ?? [] as $exceptionDate => $name) {
-            $dates[$exceptionDate] = $name;
-        }
+        $this->reporter->report($compilation->warnings, 'export');
 
-        ksort($dates);
+        return $compilation;
+    }
 
-        return $dates;
+    public function path(): string
+    {
+        return $this->path;
     }
 }

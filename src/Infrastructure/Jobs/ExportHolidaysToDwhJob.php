@@ -13,19 +13,14 @@ class ExportHolidaysToDwhJob implements ShouldQueue
     use Queueable;
 
     /**
-     * Create a new job instance.
+     * @param string|null $path Null = config('holidays.export.path')
      */
-    public function __construct()
+    public function __construct(public readonly ?string $path = null)
     {
-        //
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(HolidayExporter $exporter): void
     {
-        $exporter->export();
+        $exporter->export($this->path);
     }
-
 }

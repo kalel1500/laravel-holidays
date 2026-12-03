@@ -1,6 +1,7 @@
 {
     "name": "kalel1500/laravel-holidays",
-    "keywords": ["laravel", "package", "holidays"],
+    "description": "Festivos nacionales, regionales y locales para Laravel definidos en código, con export a CSV/DWH y caché.",
+    "keywords": ["laravel", "package", "holidays", "festivos"],
     "authors": [
         {
             "name": "Adrian Canals Csefko",
@@ -9,15 +10,26 @@
     ],
     "license": "MPL-2.0",
     "require": {
-        "ext-calendar": "*",
         "ext-json": "*",
         "php" : "^8.2",
         "laravel/framework": "^11.0 || ^12.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^9.0 || ^10.0",
+        "phpunit/phpunit": "^10.5 || ^11.5"
     },
     "autoload": {
         "psr-4": {
             "Thehouseofel\\Holidays\\": "src/"
         }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Thehouseofel\\Holidays\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "phpunit"
     },
     "extra": {
         "laravel": {
