@@ -24,7 +24,9 @@ return new class extends Migration
             $table->date('date');
             $table->unsignedSmallInteger('year')->index();
             $table->string('code', 100)->nullable();                 // 'new_year', 'la_merce'...
-            $table->string('name', 150);
+            $table->string('name', 150);                             // Texto en el idioma del export
+            $table->boolean('moved')->default(false);                // Trasladado por una yearException
+            $table->boolean('custom_name')->default(false);          // false = el nombre se traduce por code al leer
 
             $table->unique(['country', 'region', 'city', 'date']);
         });

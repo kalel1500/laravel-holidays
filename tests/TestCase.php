@@ -43,6 +43,7 @@ abstract class TestCase extends Orchestra
     protected function defineEnvironment($app): void
     {
         $app['config']->set('app.timezone', 'Europe/Madrid');
+        $app['config']->set('app.locale', 'es');
         $app['config']->set('cache.default', 'array');
         $app['config']->set('holidays.compiled_path', $this->tempDir . DIRECTORY_SEPARATOR . 'holidays.php');
         $app['config']->set('holidays.export.path', $this->tempDir . DIRECTORY_SEPARATOR . 'holidays.csv');

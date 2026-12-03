@@ -21,6 +21,7 @@ Festivos nacionales, regionales y locales para Laravel, **definidos en código**
   - [Sobrescribir o ampliar las definiciones del paquete](#sobrescribir-o-ampliar-las-definiciones-del-paquete)
   - [Añadir solo excepciones](#añadir-solo-excepciones)
   - [Reglas de combinación](#reglas-de-combinación)
+- [Textos e idiomas](#textos-e-idiomas)
 - [Festivos en domingo](#festivos-en-domingo)
 - [Origen de los datos (drivers)](#origen-de-los-datos-drivers)
   - [Driver `config`](#driver-config)
@@ -55,6 +56,12 @@ php artisan vendor:publish --tag=holidays-migrations
 php artisan migrate
 ```
 
+Para modificar los textos de los festivos o añadir idiomas (ver [Textos e idiomas](#textos-e-idiomas)):
+
+```bash
+php artisan vendor:publish --tag=holidays-lang
+```
+
 ## Uso rápido
 
 ```php
@@ -87,7 +94,7 @@ Holidays::isHoliday(now(), region: 'es-md');
 Holidays::clearCache();                           // Invalida la caché de festivos (solo la del paquete)
 ```
 
-`for()` devuelve un array de fechas `Y-m-d` ordenadas y sin repetidos. `detailed()` devuelve objetos `ResolvedHoliday` con `country`, `region`, `city`, `date`, `year`, `code` y `name`.
+`for()` devuelve un array de fechas `Y-m-d` ordenadas y sin repetidos. `detailed()` devuelve objetos `ResolvedHoliday` con `country`, `region`, `city`, `date`, `year`, `code`, `name` (en el idioma actual), `moved` y `customName`.
 
 Reglas para resolver la consulta:
 
@@ -117,11 +124,11 @@ Holiday::define(
         country: 'es',
         national: Holiday::national(
             fixed: [
-                Holiday::fixed(date: '01-01', code: HolidayDay::newYear, text: 'Año Nuevo'),
-                Holiday::fixed(date: '12-25', code: HolidayDay::christmasDay, text: 'Navidad'),
+                Holiday::fixed(date: '01-01', code: HolidayDay::newYear),
+                Holiday::fixed(date: '12-25', code: HolidayDay::christmasDay),
             ],
             easter_holidays: [
-                Holiday::easter(name: HolidayEaster::goodFriday, text: 'Viernes Santo'),
+                Holiday::easter(name: HolidayEaster::goodFriday),
             ],
             yearly_exceptions: [
                 Holiday::yearException(year: 2026, code: HolidayDay::allSaintsDay),
@@ -131,10 +138,10 @@ Holiday::define(
             Holiday::region(
                 key: 'es-ct',
                 fixed: [
-                    Holiday::fixed(date: '06-24', code: HolidayDay::santJoan, text: 'Sant Joan'),
+                    Holiday::fixed(date: '06-24', code: HolidayDay::santJoan),
                 ],
                 easter_holidays: [
-                    Holiday::easter(name: HolidayEaster::easterMonday, text: 'Lunes de Pascua'),
+                    Holiday::easter(name: HolidayEaster::easterMonday),
                 ],
             ),
         ],
@@ -143,10 +150,10 @@ Holiday::define(
                 key: 'barcelona',
                 region: 'es-ct',
                 fixed: [
-                    Holiday::fixed(date: '09-24', code: HolidayDay::laMerce, text: 'La Mercè'),
+                    Holiday::fixed(date: '09-24', code: HolidayDay::laMerce),
                 ],
                 easter_holidays: [
-                    Holiday::easter(name: HolidayEaster::whitMonday, text: 'Segunda Pascua'),
+                    Holiday::easter(name: HolidayEaster::whitMonday),
                 ],
             ),
         ],
@@ -162,8 +169,8 @@ Puedes ver la definición completa que trae el paquete en [`definitions/es.php`]
 
 | Factoría | Descripción |
 |---|---|
-| `Holiday::fixed(date: 'MM-DD', code: ..., text: ...)` | Festivo que se repite cada año el mismo día. |
-| `Holiday::easter(name: HolidayEaster::..., text: ..., code: null)` | Festivo relativo al Domingo de Pascua. Si no se indica `code` se usa el valor del enum (`good_friday`...). |
+| `Holiday::fixed(date: 'MM-DD', code: ..., text: null)` | Festivo que se repite cada año el mismo día. |
+| `Holiday::easter(name: HolidayEaster::..., text: null, code: null)` | Festivo relativo al Domingo de Pascua. Si no se indica `code` se usa el valor del enum (`good_friday`...). |
 | `Holiday::yearException(year: ..., code: ..., newDate: null, text: null)` | Excepción para un año concreto. |
 
 **El `code`** identifica el festivo de forma estable. Puede ser un caso de `HolidayDay`, cualquier `BackedEnum` propio o un string (`'sant_narcis'`). Gracias al `code` se puede sobrescribir, trasladar y comprobar si cae en domingo.
@@ -184,7 +191,7 @@ Holiday::region(
     key: 'es-md',
     yearly_exceptions: [
         // Festivo nacional que cae en domingo y Madrid traslada al lunes
-        Holiday::yearException(year: 2026, code: HolidayDay::allSaintsDay, newDate: '2026-11-02', text: 'Todos los Santos (trasladado)'),
+        Holiday::yearException(year: 2026, code: HolidayDay::allSaintsDay, newDate: '2026-11-02'), // → 'Todos los Santos (trasladado)'
     ],
 );
 ```
@@ -199,14 +206,14 @@ Holiday::define(
         country: 'es',
         national: Holiday::national(
             yearly_exceptions: [
-                Holiday::yearException(year: 2030, code: HolidayDay::threeKingsDay, newDate: '2030-01-07', text: 'Reyes (trasladado)'),
+                Holiday::yearException(year: 2030, code: HolidayDay::threeKingsDay, newDate: '2030-01-07'),
             ],
         ),
         regions: [
             Holiday::region(
                 key: 'es-ct',
                 yearly_exceptions: [
-                    Holiday::yearException(year: 2029, code: HolidayDay::santJoan, newDate: '...', text: 'Sant Joan (trasladado)'),
+                    Holiday::yearException(year: 2029, code: HolidayDay::santJoan, newDate: '...'),
                 ],
             ),
         ],
@@ -215,7 +222,7 @@ Holiday::define(
             Holiday::city(
                 key: 'girona',
                 region: 'es-ct',
-                fixed: [Holiday::fixed(date: '10-29', code: 'sant_narcis', text: 'Sant Narcís')],
+                fixed: [Holiday::fixed(date: '10-29', code: 'sant_narcis', text: 'Sant Narcís')], // code propio sin traducción → texto explícito
             ),
         ],
     ),
@@ -228,11 +235,11 @@ Si solo quieres añadir excepciones sin redefinir nada más:
 
 ```php
 Holiday::define(
-    Holiday::addYearException(for: 'country', name: 'es', year: 2030, code: HolidayDay::threeKingsDay, newDate: '2030-01-07', text: 'Reyes (trasladado)'),
-    Holiday::addYearException(for: 'region', name: 'es-ct', year: 2029, code: HolidayDay::santJoan, newDate: '...', text: 'Sant Joan (trasladado)'),
+    Holiday::addYearException(for: 'country', name: 'es', year: 2030, code: HolidayDay::threeKingsDay, newDate: '2030-01-07'),
+    Holiday::addYearException(for: 'region', name: 'es-ct', year: 2029, code: HolidayDay::santJoan, newDate: '...'),
 
     // Sin 'for'/'name': se busca automáticamente el nivel que define ese code (Barcelona)
-    Holiday::addYearException(year: 2028, code: HolidayDay::laMerce, newDate: '...', text: 'La Mercè (trasladado)'),
+    Holiday::addYearException(year: 2028, code: HolidayDay::laMerce, newDate: '...'),
 );
 ```
 
@@ -252,12 +259,52 @@ Holiday::define(
 // Barcelona solo tendrá La Mercè (se descartan el resto de festivos locales del paquete)
 Holiday::define(Holiday::country(country: 'es', cities: [
     Holiday::city(key: 'barcelona', region: 'es-ct', replace: true, fixed: [
-        Holiday::fixed(date: '09-24', code: HolidayDay::laMerce, text: 'La Mercè'),
+        Holiday::fixed(date: '09-24', code: HolidayDay::laMerce),
     ]),
 ]));
 ```
 
 > Las factorías (`Holiday::country()`, `Holiday::fixed()`...) no necesitan el container. En tests unitarios o código sin Laravel puedes usar el builder puro `Thehouseofel\Holidays\Domain\Definition\HolidayBuilder`, que tiene exactamente los mismos métodos.
+
+## Textos e idiomas
+
+El parámetro `text` es **opcional** (en el 99% de los casos se puede omitir): el texto de cada festivo se obtiene de las traducciones de Laravel a partir de su `code`:
+
+```php
+// lang/es/holidays.php (incluido en el paquete, también en 'en')
+return [
+    'moved' => ':name (trasladado)',
+    'days'  => [
+        'new_year' => 'Año Nuevo',
+        'la_merce' => 'La Mercè',
+        // ...
+    ],
+];
+```
+
+- El texto se resuelve **al leer** en el idioma actual de la app (`app()->getLocale()`), así que si cambias de idioma (por usuario, por request...) los nombres de `Holidays::detailed()` cambian también. Para fijar un idioma usa `holidays.locale` (`HOLIDAYS_LOCALE`).
+- Las excepciones que trasladan un festivo (`yearException` con `newDate` sobre un `code` existente o heredado) añaden el sufijo automáticamente: `Todos los Santos` → `Todos los Santos (trasladado)` / `All Saints' Day (moved)`.
+- Si se indica `text` se usa tal cual y no se traduce. En una `yearException`, el `text` indicado es el texto final (no se le añade el sufijo).
+- Prioridad: `text` explícito → traducción del `code` en el idioma actual → idioma de fallback de Laravel → texto en inglés del enum (`HolidayDay::label()`, `HolidayEaster::label()`) → el propio `code` humanizado (`fiesta_mayor` → `Fiesta mayor`).
+
+Para modificar textos, añadir idiomas o traducir tus propios `code` publica los ficheros de idioma:
+
+```bash
+php artisan vendor:publish --tag=holidays-lang
+```
+
+```php
+// lang/vendor/holidays/ca/holidays.php
+return [
+    'moved' => ':name (traslladat)',
+    'days'  => [
+        'new_year'    => 'Cap d\'Any',
+        'sant_narcis' => 'Sant Narcís', // code propio
+    ],
+];
+```
+
+Con el driver `database` la columna `name` guarda el texto en el idioma del export (`holidays.export.locale`), pero las columnas `moved` y `custom_name` permiten volver a traducirlo por `code` en cada app al leerlo. Solo se mantiene el `name` de la tabla cuando es un texto personalizado (`custom_name = 1`) o cuando la app no tiene traducción para ese `code`.
 
 ## Festivos en domingo
 
@@ -327,6 +374,8 @@ Los festivos se leen de la tabla `holidays` (configurable en `holidays.database`
 | `year` | `2026` |
 | `code` | `la_merce` (nullable) |
 | `name` | `La Mercè` |
+| `moved` | `0` / `1` — trasladado por una `yearException` |
+| `custom_name` | `0` / `1` — `1` si `name` es un texto personalizado (no se traduce) |
 
 Las consultas se cachean (`Cache::remember`) por país y año durante `holidays.cache.ttl` segundos. Tras actualizar la tabla puedes invalidar la caché con `Holidays::clearCache()` o `php artisan holidays:clear` (solo afecta a las claves del paquete, no al resto de la caché de la app).
 
@@ -344,7 +393,7 @@ Pensado para organizaciones con muchas aplicaciones que no quieren actualizar el
     Schedule::job(new ExportHolidaysToDwhJob())->daily();
     ```
 
-    El CSV (`holidays.export.path`, separado por `;`) tiene las mismas columnas que la tabla: `country;region;city;date;year;code;name`.
+    El CSV (`holidays.export.path`, separado por `;`) tiene las mismas columnas que la tabla: `country;region;city;date;year;code;name;moved;custom_name`. La columna `name` va en el idioma de `holidays.export.locale` (por defecto, el de la app).
 
 2. **DWH**: carga el CSV en su tabla de festivos.
 
@@ -373,12 +422,13 @@ El CSV y la caché de `holidays:cache` salen exactamente de la misma compilació
 | `defaults.city` | `null` (`HOLIDAYS_CITY`) | Ciudad por defecto (p.ej. `barcelona`). |
 | `city_aliases` | `['bcn' => 'barcelona', 'mad' => 'madrid']` | Alias para consultar ciudades. |
 | `package_definitions` | `['es']` | Definiciones del paquete que se cargan. `[]` para no cargar ninguna. |
+| `locale` | `null` (`HOLIDAYS_LOCALE`) | Idioma de los textos (`null` = idioma actual de la app). |
 | `years.before` / `years.after` | `0` / `1` | Años alrededor del actual que se compilan/exportan. |
 | `countries` | `null` | Países que se compilan/exportan (`null` = todos los definidos). |
 | `compiled_path` | `null` | Ruta del fichero de `holidays:cache` (`null` = `bootstrap/cache/holidays.php`). |
 | `database.connection` / `database.table` | `null` / `holidays` | Conexión y tabla del driver `database`. |
 | `cache.enabled` / `store` / `ttl` / `prefix` | `true` / `null` / `21600` / `holidays` | Caché de consultas del driver `database`. |
-| `export.path` / `export.delimiter` | `storage/app/exports/holidays.csv` / `;` | CSV del export. |
+| `export.path` / `export.delimiter` / `export.locale` | `storage/app/exports/holidays.csv` / `;` / `null` | CSV del export e idioma de la columna `name`. |
 | `warnings.enabled` | `true` | Activa los avisos de festivos en domingo. |
 | `warnings.report_on_read` | `true` | Notificar también al calcular un año con el driver `config`. |
 | `warnings.log_channel` | `null` (`HOLIDAYS_LOG_CHANNEL`) | Canal de log de los avisos. |
@@ -388,17 +438,19 @@ El CSV y la caché de `holidays:cache` salen exactamente de la misma compilació
 ```
 src/
 ├── Domain/                      # PHP puro, sin Laravel (testeable con tests unitarios)
-│   ├── Contracts/               # HolidayRepository, Clock
+│   ├── Contracts/               # HolidayRepository, HolidayTranslator, Clock
 │   ├── Definition/              # Objetos de definición, HolidayBuilder y DefinitionRegistry (combinación)
 │   ├── Enums/                   # HolidayDay, HolidayEaster, HolidayScope
 │   ├── Objects/                 # ResolvedHoliday, SundayHolidayWarning, HolidayCompilation, HolidayQuery
 │   ├── Services/                # HolidayCalculator, HolidayCompiler, HolidayFinder
-│   ├── Support/                 # Dates (Pascua, validaciones), SystemClock, FixedClock
+│   ├── Support/                 # Dates (Pascua, validaciones), DefaultHolidayTranslator, SystemClock, FixedClock
 │   └── HolidaySettings.php      # Configuración del dominio como value object
 └── Infrastructure/              # Laravel: fachadas, repositorios, caché, comandos, job, eventos
 ```
 
 El dominio nunca llama a `config()`: recibe un `HolidaySettings` con valores por defecto razonables. En tests unitarios basta con `new HolidaySettings()` (o sobrescribir solo lo necesario con named arguments: `new HolidaySettings(defaultCity: 'barcelona')`), y en Laravel el ServiceProvider lo construye con `HolidaySettings::fromArray(config('holidays'))`.
+
+Con los textos ocurre lo mismo: el dominio nunca llama a `__()`. Depende del contrato `HolidayTranslator`, cuya implementación por defecto (`DefaultHolidayTranslator`) usa el texto en inglés de los enums y se puede sobrescribir sin container (`new DefaultHolidayTranslator(['new_year' => 'Año Nuevo'], ':name (trasladado)')`). En Laravel se usa `LaravelHolidayTranslator`, que lee los ficheros `lang` y recurre a la implementación por defecto si no encuentra la traducción.
 
 Ejemplo de uso del dominio sin Laravel:
 
@@ -411,7 +463,7 @@ use Thehouseofel\Holidays\Domain\Services\HolidayCompiler;
 use Thehouseofel\Holidays\Domain\Support\FixedClock;
 
 $registry = (new DefinitionRegistry())->define(
-    Holiday::country('es', national: Holiday::national(fixed: [Holiday::fixed('01-01', 'new_year', 'Año Nuevo')])),
+    Holiday::country('es', national: Holiday::national(fixed: [Holiday::fixed('01-01', 'new_year')])),
 );
 
 $compilation = (new HolidayCompiler($registry, new HolidayCalculator(), new HolidaySettings(), new FixedClock('2026-06-01')))->compile();

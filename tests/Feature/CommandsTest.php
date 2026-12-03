@@ -107,7 +107,20 @@ class CommandsTest extends TestCase
             ->assertSuccessful();
 
         $lines = file($path, FILE_IGNORE_NEW_LINES);
-        $this->assertSame('country;region;city;date;year;code;name', $lines[0]);
-        $this->assertContains('es;all;all;2026-01-01;2026;new_year;"Año Nuevo"', $lines);
+        $this->assertSame('country;region;city;date;year;code;name;moved;custom_name', $lines[0]);
+        $this->assertContains('es;all;all;2026-01-01;2026;new_year;"Año Nuevo";0;0', $lines);
+    }
+
+    public function test_export_uses_configured_locale(): void
+    {
+        $this->app['config']->set('holidays.export.locale', 'en');
+        $this->app->forgetInstance(\Thehouseofel\Holidays\Infrastructure\Support\HolidayExporter::class);
+
+        $this->artisan('holidays:export', ['--year' => [2026]])->assertSuccessful();
+
+        $content = file_get_contents(config('holidays.export.path'));
+        $this->assertStringContainsString("new_year;\"New Year's Day\";0;0", $content);
+        $this->assertStringContainsString('all_saints_day;"All Saints\' Day (moved)";1;0', $content);
+        $this->assertSame('es', app()->getLocale());
     }
 }

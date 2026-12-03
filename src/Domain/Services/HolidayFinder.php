@@ -8,21 +8,27 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use Thehouseofel\Holidays\Domain\Contracts\Clock;
 use Thehouseofel\Holidays\Domain\Contracts\HolidayRepository;
+use Thehouseofel\Holidays\Domain\Contracts\HolidayTranslator;
 use Thehouseofel\Holidays\Domain\HolidaySettings;
 use Thehouseofel\Holidays\Domain\Objects\HolidayQuery;
 use Thehouseofel\Holidays\Domain\Objects\ResolvedHoliday;
 use Thehouseofel\Holidays\Domain\Support\Dates;
+use Thehouseofel\Holidays\Domain\Support\DefaultHolidayTranslator;
 
 /**
  * Consulta de festivos aplicando la jerarquía nacional → región → ciudad.
  */
 final class HolidayFinder
 {
+    private readonly HolidayTranslator $translator;
+
     public function __construct(
         private readonly HolidayRepository $repository,
         private readonly HolidaySettings $settings,
         private readonly Clock $clock,
+        ?HolidayTranslator $translator = null,
     ) {
+        $this->translator = $translator ?? new DefaultHolidayTranslator();
     }
 
     /**
@@ -65,9 +71,28 @@ final class HolidayFinder
     }
 
     /**
-     * @return ResolvedHoliday[] Ordenados por fecha y sin fechas repetidas.
+     * @return ResolvedHoliday[] Ordenados por fecha, sin fechas repetidas y con el nombre en el idioma actual.
      */
     public function find(HolidayQuery $query): array
+    {
+        return array_map(
+            fn (ResolvedHoliday $holiday) => $holiday->translate($this->translator),
+            $this->search($query),
+        );
+    }
+
+    /**
+     * @return string[] Fechas 'Y-m-d'
+     */
+    public function dates(HolidayQuery $query): array
+    {
+        return array_map(fn (ResolvedHoliday $h) => $h->date, $this->search($query));
+    }
+
+    /**
+     * @return ResolvedHoliday[]
+     */
+    private function search(HolidayQuery $query): array
     {
         $rows = [];
         foreach ($query->years as $year) {
@@ -98,14 +123,6 @@ final class HolidayFinder
         ksort($byDate);
 
         return array_values($byDate);
-    }
-
-    /**
-     * @return string[] Fechas 'Y-m-d'
-     */
-    public function dates(HolidayQuery $query): array
-    {
-        return array_map(fn (ResolvedHoliday $h) => $h->date, $this->find($query));
     }
 
     public function isHoliday(

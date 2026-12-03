@@ -83,20 +83,25 @@ trait BuildsHolidayDefinitions
     }
 
     /**
-     * @param string $date Día y mes en formato 'MM-DD'.
+     * @param string      $date Día y mes en formato 'MM-DD'.
+     * @param string|null $text Null = traducción del code (lang/{locale}/holidays.php).
      */
-    public static function fixed(string $date, BackedEnum|string $code, string $text): FixedHoliday
+    public static function fixed(string $date, BackedEnum|string $code, ?string $text = null): FixedHoliday
     {
         return new FixedHoliday($date, $code, $text);
     }
 
-    public static function easter(HolidayEaster $name, string $text, BackedEnum|string|null $code = null): EasterHoliday
+    /**
+     * @param string|null $text Null = traducción del code.
+     */
+    public static function easter(HolidayEaster $name, ?string $text = null, BackedEnum|string|null $code = null): EasterHoliday
     {
         return new EasterHoliday($name, $text, $code);
     }
 
     /**
      * @param string|null $newDate 'YYYY-MM-DD' o 'MM-DD'. Null = ese año no se celebra / no se traslada.
+     * @param string|null $text    Null = traducción del code + sufijo "(trasladado)".
      */
     public static function yearException(
         int $year,

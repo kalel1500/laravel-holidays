@@ -13,6 +13,8 @@
 |   - Sobrescribirlo desde la app (mismo code = mismo festivo).
 |   - Trasladarlo un año concreto con Holiday::yearException(...).
 |   - Detectar si cae en domingo sin una yearException que lo resuelva.
+|   - Obtener su texto traducido (lang/{locale}/holidays.php), por lo que no hace
+|     falta indicar "text". Los traslados añaden el sufijo "(trasladado)" automáticamente.
 |
 */
 
@@ -28,18 +30,18 @@ return Holiday::country(
     // =========================================================================
     national: Holiday::national(
         fixed: [
-            Holiday::fixed(date: '01-01', code: HolidayDay::newYear, text: 'Año Nuevo'),
-            Holiday::fixed(date: '01-06', code: HolidayDay::threeKingsDay, text: 'Epifanía del Señor (Reyes)'),
-            Holiday::fixed(date: '05-01', code: HolidayDay::labourDay, text: 'Fiesta del Trabajo'),
-            Holiday::fixed(date: '08-15', code: HolidayDay::assumptionDay, text: 'Asunción de la Virgen'),
-            Holiday::fixed(date: '10-12', code: HolidayDay::nationalDayOfSpain, text: 'Fiesta Nacional de España'),
-            Holiday::fixed(date: '11-01', code: HolidayDay::allSaintsDay, text: 'Todos los Santos'),
-            Holiday::fixed(date: '12-06', code: HolidayDay::constitutionDay, text: 'Día de la Constitución Española'),
-            Holiday::fixed(date: '12-08', code: HolidayDay::immaculateConception, text: 'Inmaculada Concepción'),
-            Holiday::fixed(date: '12-25', code: HolidayDay::christmasDay, text: 'Natividad del Señor (Navidad)'),
+            Holiday::fixed(date: '01-01', code: HolidayDay::newYear),
+            Holiday::fixed(date: '01-06', code: HolidayDay::threeKingsDay),
+            Holiday::fixed(date: '05-01', code: HolidayDay::labourDay),
+            Holiday::fixed(date: '08-15', code: HolidayDay::assumptionDay),
+            Holiday::fixed(date: '10-12', code: HolidayDay::nationalDayOfSpain),
+            Holiday::fixed(date: '11-01', code: HolidayDay::allSaintsDay),
+            Holiday::fixed(date: '12-06', code: HolidayDay::constitutionDay),
+            Holiday::fixed(date: '12-08', code: HolidayDay::immaculateConception),
+            Holiday::fixed(date: '12-25', code: HolidayDay::christmasDay),
         ],
         easter_holidays: [
-            Holiday::easter(name: HolidayEaster::goodFriday, text: 'Viernes Santo'),
+            Holiday::easter(name: HolidayEaster::goodFriday),
         ],
         yearly_exceptions: [
             // 2026: Todos los Santos (11-01) y la Constitución (12-06) caen en domingo.
@@ -51,8 +53,8 @@ return Holiday::country(
 
             // TODO - En 2030 caen dos festivos estatales en domingo (01-06 Reyes y 12-08 Inmaculada).
             // Revisar en el BOE si se traslada alguno al lunes siguiente (2030-01-07 o 2030-12-09) o si no se trasladan:
-            // Holiday::yearException(year: 2030, code: HolidayDay::threeKingsDay, newDate: '2030-01-07', text: 'Epifanía del Señor (trasladado)'),
-            // Holiday::yearException(year: 2030, code: HolidayDay::immaculateConception, newDate: '2030-12-09', text: 'Inmaculada Concepción (trasladado)'),
+            // Holiday::yearException(year: 2030, code: HolidayDay::threeKingsDay, newDate: '2030-01-07'),
+            // Holiday::yearException(year: 2030, code: HolidayDay::immaculateConception, newDate: '2030-12-09'),
         ],
     ),
 
@@ -64,12 +66,12 @@ return Holiday::country(
         Holiday::region(
             key: 'es-ct',
             fixed: [
-                Holiday::fixed(date: '06-24', code: HolidayDay::santJoan, text: 'San Juan (Sant Joan)'),
-                Holiday::fixed(date: '09-11', code: HolidayDay::nationalDayOfCatalonia, text: 'Diada Nacional de Cataluña'),
-                Holiday::fixed(date: '12-26', code: HolidayDay::stStephenDay, text: 'San Esteban (Sant Esteve)'),
+                Holiday::fixed(date: '06-24', code: HolidayDay::santJoan),
+                Holiday::fixed(date: '09-11', code: HolidayDay::nationalDayOfCatalonia),
+                Holiday::fixed(date: '12-26', code: HolidayDay::stStephenDay),
             ],
             easter_holidays: [
-                Holiday::easter(name: HolidayEaster::easterMonday, text: 'Lunes de Pascua'),
+                Holiday::easter(name: HolidayEaster::easterMonday),
             ],
             yearly_exceptions: [
                 // TODO - En 2027 el 12-26 (Sant Esteve) cae en domingo. Revisar en el DOGC el sustituto.
@@ -82,14 +84,14 @@ return Holiday::country(
         Holiday::region(
             key: 'es-md',
             fixed: [
-                Holiday::fixed(date: '05-02', code: HolidayDay::communityOfMadridDay, text: 'Fiesta de la Comunidad de Madrid'),
+                Holiday::fixed(date: '05-02', code: HolidayDay::communityOfMadridDay),
             ],
             easter_holidays: [
-                Holiday::easter(name: HolidayEaster::maundyThursday, text: 'Jueves Santo'),
+                Holiday::easter(name: HolidayEaster::maundyThursday),
             ],
             yearly_exceptions: [
-                Holiday::yearException(year: 2026, code: HolidayDay::allSaintsDay, newDate: '2026-11-02', text: 'Todos los Santos (trasladado)'),
-                Holiday::yearException(year: 2026, code: HolidayDay::constitutionDay, newDate: '2026-12-07', text: 'Día de la Constitución (trasladado)'),
+                Holiday::yearException(year: 2026, code: HolidayDay::allSaintsDay, newDate: '2026-11-02'),
+                Holiday::yearException(year: 2026, code: HolidayDay::constitutionDay, newDate: '2026-12-07'),
                 // TODO - En 2027 el 05-02 (Fiesta de la Comunidad de Madrid) cae en domingo. Revisar en el BOCM.
             ],
         ),
@@ -103,15 +105,15 @@ return Holiday::country(
             key: 'barcelona',
             region: 'es-ct',
             fixed: [
-                Holiday::fixed(date: '09-24', code: HolidayDay::laMerce, text: 'La Mercè'),
+                Holiday::fixed(date: '09-24', code: HolidayDay::laMerce),
             ],
             easter_holidays: [
-                Holiday::easter(name: HolidayEaster::whitMonday, text: 'Segunda Pascua (Pascua Granada)'),
+                Holiday::easter(name: HolidayEaster::whitMonday),
             ],
             yearly_exceptions: [
                 // TODO - En 2028 el 09-24 (La Mercè) cae en domingo.
                 // Cuando el Ajuntament de Barcelona publique el sustituto oficial, añadirlo aquí:
-                // Holiday::yearException(year: 2028, code: HolidayDay::laMerce, newDate: '2028-09-25', text: 'La Mercè (trasladado)'),
+                // Holiday::yearException(year: 2028, code: HolidayDay::laMerce, newDate: '2028-09-25'),
             ],
         ),
     ],

@@ -76,16 +76,17 @@ abstract class ScopeDefinition
     }
 
     /**
-     * @return array<string, string> code => text de los festivos de este nivel
+     * @return array<string, array{text: ?string, fallback: ?string}> code => texto propio y code alternativo
+     *                                                                  para traducir (enum de Pascua)
      */
     public function texts(): array
     {
         $texts = [];
         foreach ($this->fixedHolidays() as $holiday) {
-            $texts[$holiday->code] = $holiday->text;
+            $texts[$holiday->code] = ['text' => $holiday->text, 'fallback' => null];
         }
         foreach ($this->easter() as $holiday) {
-            $texts[$holiday->code] = $holiday->text;
+            $texts[$holiday->code] = ['text' => $holiday->text, 'fallback' => $holiday->name->value];
         }
 
         return $texts;

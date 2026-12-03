@@ -15,6 +15,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int         $year
  * @property string|null $code
  * @property string      $name
+ * @property bool        $moved
+ * @property bool        $custom_name
  */
 class Holiday extends Model
 {

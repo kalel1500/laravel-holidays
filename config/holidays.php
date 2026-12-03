@@ -49,6 +49,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Idioma de los textos
+    |--------------------------------------------------------------------------
+    |
+    | Los textos de los festivos se traducen por su "code" con los ficheros
+    | lang del paquete (en, es). Publícalos con `--tag=holidays-lang` para
+    | modificarlos o añadir idiomas/codes propios.
+    |
+    | null = idioma actual de la app (app()->getLocale()).
+    |
+    */
+    'locale' => env('HOLIDAYS_LOCALE'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Compilación (export CSV y holidays:cache)
     |--------------------------------------------------------------------------
     |
@@ -100,6 +114,7 @@ return [
     'export' => [
         'path'      => storage_path('app/exports/holidays.csv'),
         'delimiter' => ';',
+        'locale'    => env('HOLIDAYS_EXPORT_LOCALE'), // Idioma de la columna 'name' (null = idioma de la app)
     ],
 
     /*

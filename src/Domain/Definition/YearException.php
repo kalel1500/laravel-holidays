@@ -18,6 +18,9 @@ use Thehouseofel\Holidays\Domain\Support\Dates;
  *   newDate → se añade como festivo de ese nivel para ese año.
  *
  * newDate admite 'YYYY-MM-DD' o 'MM-DD' (se completa con $year) y debe pertenecer al mismo año.
+ *
+ * Sin $text el texto se genera automáticamente: traducción del code + sufijo "(trasladado)"
+ * si es un traslado. Con $text se usa tal cual (sin sufijo).
  */
 final class YearException
 {

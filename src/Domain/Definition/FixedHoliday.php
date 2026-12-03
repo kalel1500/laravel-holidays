@@ -10,14 +10,15 @@ use Thehouseofel\Holidays\Domain\Support\Dates;
 
 /**
  * Festivo que se repite cada año en el mismo día ('MM-DD').
+ * Sin $text se usa la traducción de su code (lang/{locale}/holidays.php).
  */
 final class FixedHoliday
 {
     public readonly string $date;
     public readonly string $code;
-    public readonly string $text;
+    public readonly ?string $text;
 
-    public function __construct(string $date, BackedEnum|string $code, string $text)
+    public function __construct(string $date, BackedEnum|string $code, ?string $text = null)
     {
         $date = trim($date);
 
@@ -27,7 +28,7 @@ final class FixedHoliday
 
         $this->date = $date;
         $this->code = Dates::normalizeCode($code);
-        $this->text = $text;
+        $this->text = $text === null || trim($text) === '' ? null : $text;
     }
 
     public function dateFor(int $year): ?string

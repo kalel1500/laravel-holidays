@@ -16,7 +16,7 @@ class EloquentHolidayRepository implements HolidayRepository
             ->where('country', $country)
             ->where('year', $year)
             ->orderBy('date')
-            ->get(['country', 'region', 'city', 'date', 'year', 'code', 'name'])
+            ->get(['country', 'region', 'city', 'date', 'year', 'code', 'name', 'moved', 'custom_name'])
             ->map(fn (Holiday $holiday) => ResolvedHoliday::fromArray($holiday->getAttributes()))
             ->all();
     }

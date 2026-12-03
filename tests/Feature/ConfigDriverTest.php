@@ -85,6 +85,66 @@ class ConfigDriverTest extends TestCase
         $this->assertFalse(Holidays::isHoliday('2026-09-24'));
     }
 
+    public function test_names_follow_the_current_locale(): void
+    {
+        $name = fn (string $code, int $year = 2026, ?string $region = null) => array_values(array_filter(
+            Holidays::detailed(region: $region, year: $year, country: 'es'),
+            fn ($h) => $h->code === $code,
+        ))[0]->name;
+
+        $this->assertSame('Año Nuevo', $name('new_year'));
+        $this->assertSame('Todos los Santos (trasladado)', $name('all_saints_day', region: 'es-md'));
+
+        app()->setLocale('en');
+        $this->assertSame("New Year's Day", $name('new_year'));
+        $this->assertSame("All Saints' Day (moved)", $name('all_saints_day', region: 'es-md'));
+
+        // Idioma sin ficheros lang → fallback de Laravel (en) / texto de los enums
+        app()->setLocale('fr');
+        $this->assertSame("New Year's Day", $name('new_year'));
+    }
+
+    public function test_names_use_fixed_locale_from_config(): void
+    {
+        $this->app['config']->set('holidays.locale', 'en');
+        $this->app->forgetInstance(\Thehouseofel\Holidays\Domain\Contracts\HolidayTranslator::class);
+        $this->app->forgetInstance(\Thehouseofel\Holidays\Domain\Services\HolidayFinder::class);
+        $this->app->forgetInstance(\Thehouseofel\Holidays\Infrastructure\Support\HolidaysManager::class);
+        Holidays::clearResolvedInstances();
+
+        $this->assertSame("New Year's Day", Holidays::detailed(country: 'es')[0]->name);
+    }
+
+    public function test_app_can_override_and_add_translations(): void
+    {
+        // Equivale a publicar lang/vendor/holidays/es/holidays.php
+        app('translator')->addLines([
+            'holidays.days.la_merce'    => 'Festes de la Mercè',
+            'holidays.days.sant_narcis' => 'Sant Narcís',
+            'holidays.moved'            => ':name (traslladat)',
+        ], 'es', 'holidays');
+
+        Holiday::define(Holiday::country('es', cities: [
+            Holiday::city('girona', 'es-ct', fixed: [Holiday::fixed('10-29', 'sant_narcis')]),
+            Holiday::city('barcelona', yearly_exceptions: [Holiday::yearException(2028, HolidayDay::laMerce, '2028-09-25')]),
+        ]));
+
+        $names = fn (string $city, int $year) => array_column(array_map(fn ($h) => $h->toArray(), Holidays::detailed(city: $city, year: $year)), 'name', 'date');
+
+        $this->assertSame('Sant Narcís', $names('girona', 2026)['2026-10-29']);
+        $this->assertSame('Festes de la Mercè', $names('barcelona', 2026)['2026-09-24']);
+        $this->assertSame('Festes de la Mercè (traslladat)', $names('barcelona', 2028)['2028-09-25']);
+    }
+
+    public function test_compiled_cache_is_translated_at_read_time(): void
+    {
+        $this->artisan('holidays:cache')->assertSuccessful();
+
+        app()->setLocale('en');
+
+        $this->assertSame("New Year's Day", Holidays::detailed(country: 'es')[0]->name);
+    }
+
     public function test_user_can_define_holidays_with_the_facade(): void
     {
         Holiday::define(

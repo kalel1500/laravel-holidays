@@ -9,6 +9,7 @@ use PHPUnit\Framework\TestCase;
 use Thehouseofel\Holidays\Domain\HolidaySettings;
 use Thehouseofel\Holidays\Domain\Objects\ResolvedHoliday;
 use Thehouseofel\Holidays\Domain\Services\HolidayFinder;
+use Thehouseofel\Holidays\Domain\Support\DefaultHolidayTranslator;
 use Thehouseofel\Holidays\Domain\Support\FixedClock;
 use Thehouseofel\Holidays\Tests\Support\InMemoryHolidayRepository;
 
@@ -116,7 +117,30 @@ class HolidayFinderTest extends TestCase
 
         $this->assertCount(2, $holidays);
         $this->assertSame('new_year', $holidays[0]->code);
-        $this->assertSame('Sant Joan', $holidays[1]->name);
+        // Los nombres se traducen por code al leer (por defecto, inglés de los enums)
+        $this->assertSame("New Year's Day", $holidays[0]->name);
+        $this->assertSame("St. John's Day", $holidays[1]->name);
+    }
+
+    public function test_find_translates_names_with_given_translator(): void
+    {
+        $this->repository = new InMemoryHolidayRepository([
+            new ResolvedHoliday('es', 'all', 'all', '2026-01-01', 2026, 'new_year', 'Año Nuevo'),
+            new ResolvedHoliday('es', 'all', 'all', '2026-01-07', 2026, 'three_kings_day', 'Reyes', moved: true),
+            new ResolvedHoliday('es', 'all', 'all', '2026-03-03', 2026, 'unknown', 'Fiesta local'),
+            new ResolvedHoliday('es', 'all', 'all', '2026-04-04', 2026, 'christmas_day', 'Texto propio', customName: true),
+        ]);
+
+        $finder = new HolidayFinder(
+            $this->repository,
+            new HolidaySettings(),
+            new FixedClock('2026-03-15 10:00:00'),
+            new DefaultHolidayTranslator(['new_year' => 'Any Nou', 'three_kings_day' => 'Reis'], ':name (traslladat)'),
+        );
+
+        $names = array_map(fn (ResolvedHoliday $h) => $h->name, $finder->find($finder->query(year: 2026)));
+
+        $this->assertSame(['Any Nou', 'Reis (traslladat)', 'Fiesta local', 'Texto propio'], $names);
     }
 
     public function test_is_holiday(): void

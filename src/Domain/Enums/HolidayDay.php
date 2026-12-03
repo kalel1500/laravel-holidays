@@ -36,4 +36,29 @@ enum HolidayDay: string
 
     // Ciudades
     case laMerce = 'la_merce';
+
+    /**
+     * Texto por defecto (inglés). Las traducciones están en lang/{locale}/holidays.php.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::newYear                => "New Year's Day",
+            self::threeKingsDay          => 'Epiphany',
+            self::stJosephDay            => "St. Joseph's Day",
+            self::labourDay              => 'Labour Day',
+            self::assumptionDay          => 'Assumption Day',
+            self::allSaintsDay           => "All Saints' Day",
+            self::immaculateConception   => 'Immaculate Conception',
+            self::christmasDay           => 'Christmas Day',
+            self::stStephenDay           => "St. Stephen's Day",
+            self::stJamesDay             => "St. James' Day",
+            self::nationalDayOfSpain     => 'National Day of Spain',
+            self::constitutionDay        => 'Constitution Day',
+            self::santJoan               => "St. John's Day",
+            self::nationalDayOfCatalonia => 'National Day of Catalonia',
+            self::communityOfMadridDay   => 'Community of Madrid Day',
+            self::laMerce                => 'La Mercè',
+        };
+    }
 }

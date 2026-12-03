@@ -6,8 +6,10 @@ namespace Thehouseofel\Holidays\Infrastructure\Support;
 
 use Illuminate\Filesystem\Filesystem;
 use RuntimeException;
+use Thehouseofel\Holidays\Domain\Contracts\HolidayTranslator;
 use Thehouseofel\Holidays\Domain\Objects\HolidayCompilation;
 use Thehouseofel\Holidays\Domain\Services\HolidayCompiler;
+use Thehouseofel\Holidays\Domain\Support\DefaultHolidayTranslator;
 
 /**
  * Exporta los festivos compilados a un CSV (para cargarlo en el DWH).
@@ -15,7 +17,7 @@ use Thehouseofel\Holidays\Domain\Services\HolidayCompiler;
  */
 class HolidayExporter
 {
-    public const COLUMNS = ['country', 'region', 'city', 'date', 'year', 'code', 'name'];
+    public const COLUMNS = ['country', 'region', 'city', 'date', 'year', 'code', 'name', 'moved', 'custom_name'];
 
     public function __construct(
         private readonly HolidayCompiler $compiler,
@@ -23,6 +25,8 @@ class HolidayExporter
         private readonly SundayWarningReporter $reporter,
         private readonly string $path,
         private readonly string $delimiter = ';',
+        private readonly HolidayTranslator $translator = new DefaultHolidayTranslator(),
+        private readonly ?string $locale = null,
     ) {
     }
 
@@ -46,7 +50,10 @@ class HolidayExporter
         try {
             fputcsv($handle, self::COLUMNS, $this->delimiter, '"', '\\');
             foreach ($compilation->holidays as $holiday) {
-                fputcsv($handle, array_values($holiday->toArray()), $this->delimiter, '"', '\\');
+                $row = $holiday->translate($this->translator, $this->locale)->toArray();
+                $row['moved'] = (int) $row['moved'];
+                $row['custom_name'] = (int) $row['custom_name'];
+                fputcsv($handle, array_values($row), $this->delimiter, '"', '\\');
             }
         } finally {
             fclose($handle);

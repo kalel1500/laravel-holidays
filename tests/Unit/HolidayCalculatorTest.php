@@ -12,6 +12,7 @@ use Thehouseofel\Holidays\Domain\Enums\HolidayEaster;
 use Thehouseofel\Holidays\Domain\Enums\HolidayScope;
 use Thehouseofel\Holidays\Domain\Objects\ResolvedHoliday;
 use Thehouseofel\Holidays\Domain\Services\HolidayCalculator;
+use Thehouseofel\Holidays\Domain\Support\DefaultHolidayTranslator;
 
 class HolidayCalculatorTest extends TestCase
 {
@@ -105,7 +106,7 @@ class HolidayCalculatorTest extends TestCase
             ],
         )]);
 
-        $this->assertSame(['es-ct|barcelona|2028-09-25|la_merce|La Mercè'], $this->rows($country, 2028));
+        $this->assertSame(['es-ct|barcelona|2028-09-25|la_merce|La Mercè (moved)'], $this->rows($country, 2028));
         $this->assertSame(['es-ct|barcelona|2029-09-25|la_merce|La Mercè (trasladado)'], $this->rows($country, 2029));
         $this->assertSame(['es-ct|barcelona|2027-09-24|la_merce|La Mercè'], $this->rows($country, 2027));
         $this->assertSame([], (new HolidayCalculator())->calculate($country, 2028)->warnings);
@@ -135,8 +136,7 @@ class HolidayCalculatorTest extends TestCase
             ])],
         );
 
-        // Sin texto propio se hereda el del nivel nacional
-        $this->assertSame(['es-md|all|2026-11-02|all_saints_day|Todos los Santos'], $this->rows($country, 2026));
+                $this->assertSame(['es-md|all|2026-11-02|all_saints_day|Todos los Santos (moved)'], $this->rows($country, 2026));
     }
 
     public function test_city_exception_inherits_text_from_region(): void
@@ -152,8 +152,8 @@ class HolidayCalculatorTest extends TestCase
 
         $rows = $this->rows($country, 2027);
 
-        $this->assertContains('es-ct|barcelona|2027-12-27|st_stephen_day|Sant Esteve', $rows);
-        $this->assertContains('es-ct|barcelona|2027-06-01|papal_visit|papal_visit', $rows);
+        $this->assertContains('es-ct|barcelona|2027-12-27|st_stephen_day|Sant Esteve (moved)', $rows);
+        $this->assertContains('es-ct|barcelona|2027-06-01|papal_visit|Papal visit', $rows);
     }
 
     public function test_exception_without_date_for_unknown_code_is_ignored(): void
@@ -180,7 +180,78 @@ class HolidayCalculatorTest extends TestCase
             yearly_exceptions: [Holiday::yearException(year: 2026, code: HolidayDay::newYear, newDate: '2026-01-04')],
         ));
 
-        $this->assertSame(['all|all|2026-01-04|new_year|Año Nuevo'], $this->rows($country, 2026));
+        $this->assertSame(['all|all|2026-01-04|new_year|Año Nuevo (moved)'], $this->rows($country, 2026));
+    }
+
+    public function test_texts_are_optional_and_translated_by_code(): void
+    {
+        $country = Holiday::country(
+            country: 'es',
+            national: Holiday::national(
+                fixed: [
+                    Holiday::fixed('01-01', HolidayDay::newYear),
+                    Holiday::fixed('01-06', HolidayDay::threeKingsDay),
+                    Holiday::fixed('03-03', 'fiesta_mayor'),
+                ],
+                easter_holidays: [
+                    Holiday::easter(HolidayEaster::goodFriday),
+                    Holiday::easter(HolidayEaster::easterMonday, code: 'own_easter_code'),
+                ],
+                yearly_exceptions: [Holiday::yearException(year: 2026, code: HolidayDay::threeKingsDay, newDate: '01-07')],
+            ),
+        );
+
+        $result = (new HolidayCalculator())->calculate($country, 2026)->holidays;
+
+        $this->assertSame([
+            "all|all|2026-01-01|new_year|New Year's Day",
+            'all|all|2026-01-07|three_kings_day|Epiphany (moved)',
+            'all|all|2026-03-03|fiesta_mayor|Fiesta mayor',
+            'all|all|2026-04-03|good_friday|Good Friday',
+            'all|all|2026-04-06|own_easter_code|Easter Monday',
+        ], $this->rows($country, 2026));
+
+        $this->assertSame([false, false, false, false], array_map(fn ($h) => $h->customName, array_slice($result, 0, 4)));
+        $this->assertFalse($result[0]->moved);
+        $this->assertTrue($result[1]->moved);
+        $this->assertTrue($result[4]->customName); // Traducido por el enum de Pascua: no se puede traducir por su code
+    }
+
+    public function test_custom_translator_and_moved_suffix(): void
+    {
+        $translator = new DefaultHolidayTranslator(['new_year' => 'Año Nuevo', 'la_merce' => 'La Mercè'], ':name (trasladado)');
+
+        $country = Holiday::country(
+            country: 'es',
+            national: Holiday::national(fixed: [Holiday::fixed('01-01', HolidayDay::newYear)]),
+            regions: [Holiday::region('es-md', yearly_exceptions: [
+                Holiday::yearException(year: 2028, code: HolidayDay::newYear, newDate: '2028-01-03'),
+                Holiday::yearException(year: 2028, code: 'new_local', newDate: '2028-05-05'),
+            ])],
+            cities: [Holiday::city('barcelona', 'es-ct',
+                fixed: [Holiday::fixed('09-24', HolidayDay::laMerce, 'Mercè (texto propio)')],
+                yearly_exceptions: [Holiday::yearException(year: 2028, code: HolidayDay::laMerce, newDate: '2028-09-25')],
+            )],
+        );
+
+        $holidays = (new HolidayCalculator($translator))->calculate($country, 2028)->holidays;
+        $byDate = [];
+        foreach ($holidays as $h) {
+            $byDate[$h->date] = [$h->name, $h->moved, $h->customName];
+        }
+
+        $this->assertSame(['Año Nuevo (trasladado)', true, false], $byDate['2028-01-03']); // heredado = traslado
+        $this->assertSame(['New local', false, false], $byDate['2028-05-05']);              // code nuevo = festivo nuevo
+        $this->assertSame(['Mercè (texto propio) (trasladado)', true, true], $byDate['2028-09-25']);
+    }
+
+    public function test_sunday_warning_uses_translated_text(): void
+    {
+        $country = Holiday::country('es', national: Holiday::national(fixed: [Holiday::fixed('11-01', HolidayDay::allSaintsDay)]));
+
+        $warnings = (new HolidayCalculator())->calculate($country, 2026)->warnings;
+
+        $this->assertSame("All Saints' Day", $warnings[0]->text);
     }
 
     public function test_february_29_only_on_leap_years(): void

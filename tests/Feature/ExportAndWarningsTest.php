@@ -35,10 +35,10 @@ class ExportAndWarningsTest extends TestCase
         $path = config('holidays.export.path');
         $rows = $this->csv($path);
 
-        $this->assertSame(['country', 'region', 'city', 'date', 'year', 'code', 'name'], $rows[0]);
-        $this->assertSame(['es', 'all', 'all', '2026-01-01', '2026', 'new_year', 'Año Nuevo'], $rows[1]);
-        $this->assertContains(['es', 'es-md', 'all', '2026-11-02', '2026', 'all_saints_day', 'Todos los Santos (trasladado)'], $rows);
-        $this->assertContains(['es', 'es-ct', 'barcelona', '2027-09-24', '2027', 'la_merce', 'La Mercè'], $rows);
+        $this->assertSame(['country', 'region', 'city', 'date', 'year', 'code', 'name', 'moved', 'custom_name'], $rows[0]);
+        $this->assertSame(['es', 'all', 'all', '2026-01-01', '2026', 'new_year', 'Año Nuevo', '0', '0'], $rows[1]);
+        $this->assertContains(['es', 'es-md', 'all', '2026-11-02', '2026', 'all_saints_day', 'Todos los Santos (trasladado)', '1', '0'], $rows);
+        $this->assertContains(['es', 'es-ct', 'barcelona', '2027-09-24', '2027', 'la_merce', 'La Mercè', '0', '0'], $rows);
         $this->assertSame(['2026', '2027'], array_values(array_unique(array_column(array_slice($rows, 1), 4))));
         $this->assertFileDoesNotExist($path . '.tmp');
     }

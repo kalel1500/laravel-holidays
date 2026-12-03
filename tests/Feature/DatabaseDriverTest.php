@@ -92,6 +92,23 @@ class DatabaseDriverTest extends TestCase
         $this->assertSame(['2027-06-24'], Holidays::for(city: 'barcelona', year: 2027));
     }
 
+    public function test_database_names_are_translated_by_code_unless_custom(): void
+    {
+        DB::table('holidays')->insert([
+            ['country' => 'es', 'region' => 'all', 'city' => 'all', 'date' => '2026-01-01', 'year' => 2026, 'code' => 'new_year', 'name' => 'Año Nuevo', 'moved' => false, 'custom_name' => false],
+            ['country' => 'es', 'region' => 'all', 'city' => 'all', 'date' => '2026-01-07', 'year' => 2026, 'code' => 'three_kings_day', 'name' => 'Reyes (trasladado)', 'moved' => true, 'custom_name' => false],
+            ['country' => 'es', 'region' => 'all', 'city' => 'all', 'date' => '2026-03-03', 'year' => 2026, 'code' => 'christmas_day', 'name' => 'Propio', 'moved' => false, 'custom_name' => true],
+            ['country' => 'es', 'region' => 'all', 'city' => 'all', 'date' => '2026-04-04', 'year' => 2026, 'code' => 'unknown', 'name' => 'Fiesta', 'moved' => false, 'custom_name' => false],
+        ]);
+
+        app()->setLocale('en');
+
+        $this->assertSame(
+            ["New Year's Day", 'Epiphany (moved)', 'Propio', 'Fiesta'],
+            array_map(fn ($h) => $h->name, Holidays::detailed(country: 'es')),
+        );
+    }
+
     public function test_cache_can_be_disabled(): void
     {
         $this->app['config']->set('holidays.cache.enabled', false);

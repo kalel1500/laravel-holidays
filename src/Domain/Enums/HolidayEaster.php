@@ -44,4 +44,26 @@ enum HolidayEaster: string
             self::corpusChristi   => 60,
         };
     }
+
+    /**
+     * Texto por defecto (inglés). Las traducciones están en lang/{locale}/holidays.php.
+     */
+    public function label(): string
+    {
+        return match ($this) {
+            self::carnivalMonday  => 'Carnival Monday',
+            self::carnivalTuesday => 'Carnival Tuesday',
+            self::ashWednesday    => 'Ash Wednesday',
+            self::palmSunday      => 'Palm Sunday',
+            self::maundyThursday  => 'Maundy Thursday',
+            self::goodFriday      => 'Good Friday',
+            self::holySaturday    => 'Holy Saturday',
+            self::easterSunday    => 'Easter Sunday',
+            self::easterMonday    => 'Easter Monday',
+            self::ascensionDay    => 'Ascension Day',
+            self::whitSunday      => 'Whit Sunday',
+            self::whitMonday      => 'Whit Monday',
+            self::corpusChristi   => 'Corpus Christi',
+        };
+    }
 }

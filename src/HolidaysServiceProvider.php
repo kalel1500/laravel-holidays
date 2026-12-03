@@ -10,12 +10,14 @@ use Illuminate\Support\ServiceProvider;
 use InvalidArgumentException;
 use Thehouseofel\Holidays\Domain\Contracts\Clock;
 use Thehouseofel\Holidays\Domain\Contracts\HolidayRepository;
+use Thehouseofel\Holidays\Domain\Contracts\HolidayTranslator;
 use Thehouseofel\Holidays\Domain\Definition\DefinitionRegistry;
 use Thehouseofel\Holidays\Domain\Exceptions\InvalidHolidayDefinition;
 use Thehouseofel\Holidays\Domain\HolidaySettings;
 use Thehouseofel\Holidays\Domain\Services\HolidayCalculator;
 use Thehouseofel\Holidays\Domain\Services\HolidayCompiler;
 use Thehouseofel\Holidays\Domain\Services\HolidayFinder;
+use Thehouseofel\Holidays\Domain\Support\DefaultHolidayTranslator;
 use Thehouseofel\Holidays\Infrastructure\Console\Commands\HolidaysCacheCommand;
 use Thehouseofel\Holidays\Infrastructure\Console\Commands\HolidaysCheckCommand;
 use Thehouseofel\Holidays\Infrastructure\Console\Commands\HolidaysClearCommand;
@@ -27,6 +29,7 @@ use Thehouseofel\Holidays\Infrastructure\Support\CompiledHolidays;
 use Thehouseofel\Holidays\Infrastructure\Support\HolidayExporter;
 use Thehouseofel\Holidays\Infrastructure\Support\HolidaysManager;
 use Thehouseofel\Holidays\Infrastructure\Support\LaravelClock;
+use Thehouseofel\Holidays\Infrastructure\Support\LaravelHolidayTranslator;
 use Thehouseofel\Holidays\Infrastructure\Support\SundayWarningReporter;
 
 class HolidaysServiceProvider extends ServiceProvider
@@ -82,6 +85,12 @@ class HolidaysServiceProvider extends ServiceProvider
             );
         });
 
+        $this->app->singleton(HolidayTranslator::class, fn (Application $app) => new LaravelHolidayTranslator(
+            $app['translator'],
+            new DefaultHolidayTranslator(),
+            $app['config']->get('holidays.locale') ?: null,
+        ));
+
         $this->app->singleton(HolidayRepository::class, fn (Application $app) => $this->makeRepository($app));
 
         $this->app->singleton(HolidayExporter::class, fn (Application $app) => new HolidayExporter(
@@ -90,6 +99,8 @@ class HolidaysServiceProvider extends ServiceProvider
             $app->make(SundayWarningReporter::class),
             (string) $app['config']->get('holidays.export.path', storage_path('app/exports/holidays.csv')),
             (string) $app['config']->get('holidays.export.delimiter', ';'),
+            $app->make(HolidayTranslator::class),
+            $app['config']->get('holidays.export.locale') ?: null,
         ));
 
         $this->app->alias(HolidaysManager::class, 'thehouseofel.holidays');
@@ -97,6 +108,8 @@ class HolidaysServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->loadTranslationsFrom(KHOLIDAYS_PATH . '/lang', 'holidays');
+
         if ($this->app->runningInConsole()) {
             $this->commands([
                 HolidaysCacheCommand::class,
@@ -121,6 +134,10 @@ class HolidaysServiceProvider extends ServiceProvider
             $this->publishes([
                 KHOLIDAYS_PATH . '/config/holidays.php' => config_path('holidays.php'),
             ], 'holidays-config');
+
+            $this->publishes([
+                KHOLIDAYS_PATH . '/lang' => $this->app->langPath('vendor/holidays'),
+            ], 'holidays-lang');
         }
     }
 
